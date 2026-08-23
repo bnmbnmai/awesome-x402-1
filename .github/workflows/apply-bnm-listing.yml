@@ -1,0 +1,54 @@
+name: Apply BNM listing
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/apply-bnm-listing.yml
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: cursor/bnm-data-shop-44e3
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Insert Data & Social bullet
+        run: |
+          python3 <<'PY'
+          from pathlib import Path
+          path = Path("README.md")
+          text = path.read_text()
+          bullet = (
+              "- [BNM Data Shop](https://bnm.farm/) - 31 live paid GETs of official public data caches as JSON "
+              "(USDA AMS ticks, FDA/USCG/FTC/banking/EPA letters and orders). $0.02 for `/ticks`, $0.05 for "
+              "every other live paid GET, USDC on Base. No API key. Free per-SKU manifests. "
+              "([Discovery](https://ticks.bnm.farm/.well-known/x402) | [OpenAPI](https://ticks.bnm.farm/openapi.json) | "
+              "[llms.txt](https://ticks.bnm.farm/llms.txt))\n"
+          )
+          if "[BNM Data Shop](https://bnm.farm/)" in text:
+              print("already present")
+              raise SystemExit(0)
+          needle = "([GitHub](https://github.com/pennyforgehq/modelprices))\n\n### Games & On-Chain Apps"
+          if needle not in text:
+              raise SystemExit("insert point not found")
+          path.write_text(
+              text.replace(
+                  needle,
+                  "([GitHub](https://github.com/pennyforgehq/modelprices))\n\n" + bullet + "\n### Games & On-Chain Apps",
+                  1,
+              )
+          )
+          print("inserted")
+          PY
+          git config user.name "bnmbnmai"
+          git config user.email "259450955+bnmbnmai@users.noreply.github.com"
+          git add README.md
+          git diff --cached --stat
+          git commit -m "Add BNM Data Shop" || exit 0
+          git push origin cursor/bnm-data-shop-44e3
